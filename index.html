@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AIon Canvas | AI 포트폴리오 전시회</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Chakra+Petch:wght@300;600&display=swap" rel="stylesheet">
+    <style>
+        /* --- CSS Variables & Global Reset --- */
+        :root {
+            --bg-color: #050510;
+            --neon-blue: #00f7ff;
+            --neon-purple: #bc13fe;
+            --text-color: #ffffff;
+            --section-spacing: 120px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Chakra Petch', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            overflow-x: hidden; /* 가로 스크롤 방지 */
+            line-height: 1.6;
+        }
+
+        h1, h2, h3 {
+            font-family: 'Orbitron', sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        /* --- Moving AI Background (Canvas) --- */
+        #ai-network-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1; /* 콘텐츠 뒤로 배치 */
+            background: radial-gradient(ellipse at bottom, #1B2735 0%, #090A0F 100%);
+        }
+
+        /* --- Layout & Containers --- */
+        .container {
+            width: 90%;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        section {
+            padding: var(--section-spacing) 0;
+            position: relative;
+        }
+
+        /* --- Scroll Reveal Animation Base Styles --- */
+        .reveal-up {
+            opacity: 0;
+            transform: translateY(80px) scale(0.95);
+            transition: all 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94); /* 부드럽고 탄력있는 트랜지션 */
+        }
+
+        .reveal-up.active {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        /* --- Section 1: Hero (Intro) --- */
+        .hero-section {
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            /* 배경 캔버스가 다 보이도록 투명도 조절 */
+        }
+
+        .hero-content h1 {
+            font-size: clamp(3rem, 8vw, 6rem); /* 반응형 폰트 크기 */
+            font-weight: 700;
+            margin-bottom: 20px;
+            /* 네온 텍스트 글로우 효과 */
+            text-shadow: 0 0 10px var(--neon-blue), 0 0 20px var(--neon-blue), 0 0 40px var(--neon-blue);
+            animation: textGlitch 3s infinite alternate;
+        }
+
+        .hero-content p {
+            font-size: 1.2rem;
+            color: rgba(255,255,255,0.8);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        @keyframes textGlitch {
+            0%, 100% { text-shadow: 0 0 10px var(--neon-blue), 0 0 30px var(--neon-blue); transform: skew(0deg); }
+            98% { text-shadow: 2px 2px 10px var(--neon-purple), -2px -2px 30px var(--neon-blue); transform: skew(1deg); }
+            99% { text-shadow: -2px -2px 10px var(--neon-purple), 2px 2px 30px var(--neon-blue); transform: skew(-1deg); }
+        }
+
+        /* --- Section Titles --- */
+        .section-title {
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 60px;
+            position: relative;
+            display: inline-block;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: -15px;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, var(--neon-blue), var(--neon-purple));
+            box-shadow: 0 0 10px var(--neon-blue);
+        }
+
+        /* --- Section 2: AI Characters (Grid & Cards) --- */
+        .character-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 40px;
+        }
+
+        .char-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+            transition: all 0.4s ease-out;
+            cursor: pointer;
+            backdrop-filter: blur(5px); /* 유리 효과 */
+        }
+
+        /* --- 화려한 호버 인터랙션 --- */
+        .char-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            border-color: var(--neon-purple);
+            box-shadow: 0 10px 30px -10px rgba(188, 19, 254, 0.5), 0 0 20px var(--neon-purple) inset;
+        }
+
+        .char-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(45deg, transparent, rgba(255,255,255,0.1), transparent);
+            transform: translateX(-100%);
+            transition: 0.6s;
+            z-index: 2;
+        }
+
+        .char-card:hover::before {
+            transform: translateX(100%); /* 빛이 지나가는 효과 */
+        }
+
+        .char-img-box {
+            height: 400px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .char-img-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s ease;
+            /* 실제 이미지가 없을 때를 위한 플레이스홀더 스타일 */
+            background: linear-gradient(to bottom right, #222, #444); 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2rem; color: #666;
+        }
+        
+        /* 실제 이미지 사용시 아래 주석 제거 */
+        /* .char-img-box img { filter: grayscale(50%); } */
+        /* .char-card:hover .char-img-box img { transform: scale(1.1); filter: grayscale(0%); } */
+
+        .char-card:hover .char-img-box img {
+             transform: scale(1.1);
+        }
+
+        .char-info {
+            padding: 25px;
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: linear-gradient(to top, rgba(5,5,16,0.95), transparent);
+            z-index: 3;
+        }
+
+        .char-info h3 {
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+            color: var(--neon-blue);
+        }
+
+        /* --- Section 3: AI Video (Cinematic Display) --- */
+        .video-wrapper {
+            width: 100%;
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+            border: 2px solid transparent;
+            transition: all 0.5s ease;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+
+        .video-wrapper:hover {
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 50px var(--neon-blue);
+        }
+
+        .video-placeholder {
+            width: 100%;
+            height: 60vh;
+            background: #111;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+        
+        /* 실제 영상 태그 사용 시 */
+        video.ai-video {
+            width: 100%;
+            height: auto;
+            display: block;
+            /* object-fit: cover; */
+        }
+
+        .play-button-overlay {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 4rem;
+            color: var(--neon-blue);
+            text-shadow: 0 0 20px var(--neon-blue);
+            pointer-events: none; /* 클릭 통과 */
+            opacity: 0.7;
+            transition: 0.3s;
+        }
+        .video-wrapper:hover .play-button-overlay {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1.1);
+        }
+
+        /* --- Section 4: Contact --- */
+        .contact-section {
+            text-align: center;
+            padding-bottom: 80px;
+        }
+        .contact-link {
+            display: inline-block;
+            font-size: 1.2rem;
+            color: var(--neon-blue);
+            text-decoration: none;
+            border: 2px solid var(--neon-blue);
+            padding: 15px 40px;
+            border-radius: 50px;
+            transition: 0.3s;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+        }
+        .contact-link:hover {
+             background: var(--neon-blue);
+             color: var(--bg-color);
+             box-shadow: 0 0 30px var(--neon-blue);
+        }
+
+        /* 모바일 대응 */
+        @media (max-width: 768px) {
+            .hero-content h1 { font-size: 3rem; }
+            --section-spacing: 80px;
+            .char-img-box { height: 300px; }
+            .video-placeholder { height: 40vh; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="ai-network-canvas"></canvas>
+
+    <section class="hero-section">
+        <div class="container hero-content">
+            <h1>AIon Canvas</h1>
+            <p>인공지능으로 그려낸 새로운 차원의 디지털 예술 포트폴리오</p>
+        </div>
+    </section>
+
+    <section id="characters">
+        <div class="container">
+            <h2 class="section-title reveal-up">AI Characters</h2>
+            <div class="character-grid">
+                <div class="char-card reveal-up" style="transition-delay: 0.2s;">
+                    <div class="char-img-box">
+                        <img src="" alt="PLACEHOLDER IMAGE 1">
+                    </div>
+                    <div class="char-info">
+                        <h3>Project: NEON SOUL</h3>
+                        <p>사이버펑크 AI 컨셉 아트</p>
+                    </div>
+                </div>
+                <div class="char-card reveal-up" style="transition-delay: 0.4s;">
+                    <div class="char-img-box">
+                         <img src="" alt="PLACEHOLDER IMAGE 2">
+                    </div>
+                    <div class="char-info">
+                        <h3>Project: CYBER AURA</h3>
+                        <p>초현실주의 디지털 휴먼</p>
+                    </div>
+                </div>
+                <div class="char-card reveal-up" style="transition-delay: 0.6s;">
+                    <div class="char-img-box">
+                         <img src="" alt="PLACEHOLDER IMAGE 3">
+                    </div>
+                    <div class="char-info">
+                        <h3>Project: SYNTH MIND</h3>
+                        <p>생성형 AI 크리처 디자인</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="video">
+        <div class="container">
+             <h2 class="section-title reveal-up">AI Commercial Film</h2>
+             <div class="video-wrapper reveal-up">
+                 <div class="video-placeholder">
+                     <p style="color: #555;">[ VIDEO PLACEHOLDER AREA ]</p>
+                     <div class="play-button-overlay">▶</div>
+                 </div>
+             </div>
+        </div>
+    </section>
+
+    <section class="contact-section reveal-up">
+        <div class="container">
+            <h2 class="section-title">Connect Node</h2>
+            <p style="margin-bottom: 30px; color: #ccc;">협업 문의 및 프로젝트 제안을 기다립니다.</p>
+            <a href="mailto:your.email@example.com" class="contact-link">Send Signal_</a>
+        </div>
+    </section>
+
+
+    <script>
+        /**
+         * 1. AI 신경망 배경 애니메이션 (Canvas API)
+         * - 파티클(노드) 생성, 움직임, 연결선 그리기 구현
+         * - 퍼포먼스를 위해 최적화된 방식으로 작성
+         */
+        const canvas = document.getElementById('ai-network-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        let particlesArray;
+        const numberOfParticles = 150; // 파티클 개수 (성능에 따라 조절)
+        const connectionDistance = 120; // 연결선이 생기는 최대 거리
+
+        // 마우스 상호작용 정보
+        let mouse = {
+            x: null,
+            y: null,
+            radius: 150 // 마우스 주변 반응 반경
+        }
+
+        window.addEventListener('mousemove', function(event) {
+            mouse.x = event.x;
+            mouse.y = event.y;
+        });
+
+        // 파티클 클래스 정의
+        class Particle {
+            constructor(x, y, directionX, directionY, size, color) {
+                this.x = x;
+                this.y = y;
+                this.directionX = directionX;
+                this.directionY = directionY;
+                this.size = size;
+                this.color = color;
+                this.baseX = this.x;
+                this.baseY = this.y;
+                this.density = (Math.random() * 20) + 5;
+            }
+
+            // 파티클 그리기
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2, false);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+            }
+
+            // 파티클 움직임 및 마우스 반응 업데이트
+            update() {
+                // 마우스 근처에 오면 도망가거나 밀려나는 효과 (역동성)
+                let dx = mouse.x - this.x;
+                let dy = mouse.y - this.y;
+                let distance = Math.sqrt(dx * dx + dy * dy);
+                let forceDirectionX = dx / distance;
+                let forceDirectionY = dy / distance;
+                let maxDistance = mouse.radius;
+                let force = (maxDistance - distance) / maxDistance;
+                let directionX = forceDirectionX * force * this.density;
+                let directionY = forceDirectionY * force * this.density;
+
+                if (distance < mouse.radius) {
+                    this.x -= directionX;
+                    this.y -= directionY;
+                } else {
+                    // 원래 위치로 천천히 복귀 (또는 계속 이동)
+                    if (this.x !== this.baseX) {
+                        let dx = this.x - this.baseX;
+                        this.x -= dx / 20;
+                    }
+                    if (this.y !== this.baseY) {
+                        let dy = this.y - this.baseY;
+                        this.y -= dy / 20;
+                    }
+                }
+
+                // 화면 경계 튕기기
+                if (this.x > canvas.width || this.x < 0) this.directionX = -this.directionX;
+                if (this.y > canvas.height || this.y < 0) this.directionY = -this.directionY;
+                
+                // 기본 움직임
+                this.x += this.directionX;
+                this.y += this.directionY;
+
+                this.draw();
+            }
+        }
+
+        // 파티클 초기화 함수
+        function init() {
+            particlesArray = [];
+            for (let i = 0; i < numberOfParticles; i++) {
+                let size = (Math.random() * 2) + 1;
+                let x = (Math.random() * ((innerWidth - size * 2) - (size * 2)) + size * 2);
+                let y = (Math.random() * ((innerHeight - size * 2) - (size * 2)) + size * 2);
+                let directionX = (Math.random() * 0.4) - 0.2; // 움직임 속도 조절
+                let directionY = (Math.random() * 0.4) - 0.2;
+                let color = 'rgba(0, 247, 255, 0.7)'; // 네온 블루색 파티클
+
+                particlesArray.push(new Particle(x, y, directionX, directionY, size, color));
+            }
+        }
+
+        // 파티클 연결선 그리기
+        function connect() {
+            let opacityValue = 1;
+            for (let a = 0; a < particlesArray.length; a++) {
+                for (let b = a; b < particlesArray.length; b++) {
+                    let distance = ((particlesArray[a].x - particlesArray[b].x) * (particlesArray[a].x - particlesArray[b].x))
+                        + ((particlesArray[a].y - particlesArray[b].y) * (particlesArray[a].y - particlesArray[b].y));
+                    
+                    if (distance < (connectionDistance * connectionDistance)) {
+                        opacityValue = 1 - (distance / 15000);
+                        ctx.strokeStyle = 'rgba(188, 19, 254,' + opacityValue + ')'; // 네온 퍼플색 연결선
+                        ctx.lineWidth = 0.5;
+                        ctx.beginPath();
+                        ctx.moveTo(particlesArray[a].x, particlesArray[a].y);
+                        ctx.lineTo(particlesArray[b].x, particlesArray[b].y);
+                        ctx.stroke();
+                    }
+                }
+            }
+        }
+
+        // 애니메이션 루프
+        function animate() {
+            requestAnimationFrame(animate);
+            ctx.clearRect(0, 0, innerWidth, innerHeight);
+            for (let i = 0; i < particlesArray.length; i++) {
+                particlesArray[i].update();
+            }
+            connect();
+        }
+
+        // 화면 크기 변경 대응
+        window.addEventListener('resize', function() {
+            canvas.width = innerWidth;
+            canvas.height = innerHeight;
+            mouse.radius = ((canvas.height/80) * (canvas.width/80));
+            init();
+        });
+
+        // 마우스 밖으로 나갔을 때 처리
+        window.addEventListener('mouseout', function() {
+            mouse.x = undefined;
+            mouse.y = undefined;
+        })
+
+        init();
+        animate();
+
+
+        /**
+         * 2. 스크롤 인터랙션 (Intersection Observer API)
+         * - 요소가 화면에 나타날 때 화려하게 등장하는 효과
+         * - 퍼포먼스를 위해 scroll 이벤트 대신 Observer 사용
+         */
+        const revealElements = document.querySelectorAll('.reveal-up');
+
+        const revealOptions = {
+            threshold: 0.15, // 요소가 15% 보일 때 트리거
+            rootMargin: "0px 0px -50px 0px" // 하단에서 약간 미리 감지
+        };
+
+        const revealOnScroll = new IntersectionObserver(function(entries, observer) {
+            entries.forEach(entry => {
+                if (!entry.isIntersecting) return;
+                entry.target.classList.add('active');
+                observer.unobserve(entry.target); // 한 번 나타나면 관찰 중지 (성능 최적화)
+            });
+        }, revealOptions);
+
+        revealElements.forEach(el => {
+            revealOnScroll.observe(el);
+        });
+
+    </script>
+</body>
+</html>
